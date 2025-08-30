@@ -1,0 +1,458 @@
+# Create a Next.js + Tailwind minimal project (no external installs here), zip it for the user.
+import os, json, textwrap, zipfile, pathlib
+
+root = "/mnt/data/csip-nextjs-site"
+app_dir = os.path.join(root, "app")
+components_dir = os.path.join(root, "components")
+styles_dir = os.path.join(root, "styles")
+
+os.makedirs(app_dir, exist_ok=True)
+os.makedirs(components_dir, exist_ok=True)
+os.makedirs(styles_dir, exist_ok=True)
+
+# package.json
+package_json = {
+  "name": "csip-nextjs-site",
+  "version": "1.0.0",
+  "private": True,
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "lint": "next lint"
+  },
+  "dependencies": {
+    "next": "14.2.5",
+    "react": "18.2.0",
+    "react-dom": "18.2.0"
+  },
+  "devDependencies": {
+    "autoprefixer": "10.4.17",
+    "postcss": "8.4.35",
+    "tailwindcss": "3.4.3",
+    "typescript": "5.4.5"
+  }
+}
+with open(os.path.join(root, "package.json"), "w", encoding="utf-8") as f:
+    json.dump(package_json, f, ensure_ascii=False, indent=2)
+
+# tsconfig.json
+tsconfig = {
+  "compilerOptions": {
+    "target": "ES2021",
+    "lib": ["dom", "dom.iterable", "esnext"],
+    "allowJs": False,
+    "skipLibCheck": True,
+    "strict": True,
+    "forceConsistentCasingInFileNames": True,
+    "noEmit": True,
+    "esModuleInterop": True,
+    "module": "esnext",
+    "moduleResolution": "bundler",
+    "resolveJsonModule": True,
+    "isolatedModules": True,
+    "jsx": "preserve",
+    "incremental": True,
+    "types": ["node"]
+  },
+  "include": ["next-env.d.ts", "**/*.ts", "**/*.tsx"],
+  "exclude": ["node_modules"]
+}
+with open(os.path.join(root, "tsconfig.json"), "w", encoding="utf-8") as f:
+    json.dump(tsconfig, f, ensure_ascii=False, indent=2)
+
+# next-env.d.ts
+open(os.path.join(root, "next-env.d.ts"), "w").write("/// <reference types=\"next\" />\n/// <reference types=\"next/image-types/global\" />\n")
+
+# next.config.mjs
+open(os.path.join(root, "next.config.mjs"), "w", encoding="utf-8").write("export default { reactStrictMode: true };\n")
+
+# postcss.config.js
+open(os.path.join(root, "postcss.config.js"), "w", encoding="utf-8").write(
+"""module.exports = {
+  plugins: {
+    tailwindcss: {},
+    autoprefixer: {},
+  },
+};
+""")
+
+# tailwind.config.ts
+open(os.path.join(root, "tailwind.config.ts"), "w", encoding="utf-8").write(
+"""import type { Config } from 'tailwindcss'
+
+export default {
+  content: ['./app/**/*.{js,ts,jsx,tsx}', './components/**/*.{js,ts,jsx,tsx}'],
+  theme: {
+    extend: {},
+  },
+  plugins: [],
+} satisfies Config
+""")
+
+# globals.css
+open(os.path.join(styles_dir, "globals.css"), "w", encoding="utf-8").write(
+"""@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --bg: 255 255 255;
+}
+
+body {
+  @apply bg-gradient-to-b from-white to-slate-50 text-slate-900;
+}
+""")
+
+# Simple UI components (Button, Card, Tabs, Badge)
+open(os.path.join(components_dir, "ui.tsx"), "w", encoding="utf-8").write(
+"""import React from 'react';
+
+export function Button({ className = '', children, ...props }: React.ButtonHTMLAttributes<HTMLButtonElement>) {
+  return <button className={`px-4 py-2 rounded-xl bg-slate-900 text-white hover:opacity-90 transition ${className}`} {...props}>{children}</button>;
+}
+
+export function Card({ className = '', children }: React.PropsWithChildren<{ className?: string }>) {
+  return <div className={`rounded-2xl border bg-white shadow-sm ${className}`}>{children}</div>;
+}
+
+export function CardHeader({ children, className = '' }: React.PropsWithChildren<{ className?: string }>) {
+  return <div className={`p-5 border-b ${className}`}>{children}</div>;
+}
+
+export function CardTitle({ children, className = '' }: React.PropsWithChildren<{ className?: string }>) {
+  return <div className={`text-lg font-semibold ${className}`}>{children}</div>;
+}
+
+export function CardDescription({ children, className = '' }: React.PropsWithChildren<{ className?: string }>) {
+  return <div className={`text-sm text-slate-500 ${className}`}>{children}</div>;
+}
+
+export function CardContent({ children, className = '' }: React.PropsWithChildren<{ className?: string }>) {
+  return <div className={`p-5 ${className}`}>{children}</div>;
+}
+
+export function Badge({ children, className = '' }: React.PropsWithChildren<{ className?: string }>) {
+  return <span className={`inline-flex items-center rounded-lg border px-2 py-1 text-xs ${className}`}>{children}</span>;
+}
+
+type TabsProps = {
+  value: string;
+  onValueChange: (v: string) => void;
+  children: React.ReactNode;
+  className?: string;
+};
+export function Tabs({ children, className = '' }: TabsProps) {
+  return <div className={className}>{children}</div>;
+}
+export function TabsList({ children, className = '' }: React.PropsWithChildren<{ className?: string }>) {
+  return <div className={`flex gap-2 p-1 rounded-2xl border bg-white ${className}`}>{children}</div>;
+}
+export function TabsTrigger({ children, value, current, onClick, className = '' }: { children: React.ReactNode; value: string; current: string; onClick: (v: string)=>void; className?: string }) {
+  const active = value === current;
+  return <button onClick={()=>onClick(value)} className={`px-3 py-1.5 rounded-xl text-sm ${active ? 'bg-slate-900 text-white' : 'text-slate-700 hover:bg-slate-100'} ${className}`}>{children}</button>;
+}
+""")
+
+# app/layout.tsx
+open(os.path.join(app_dir, "layout.tsx"), "w", encoding="utf-8").write(
+"""import './globals.css'
+import React from 'react'
+
+export const metadata = {
+  title: 'ЦСИП — Центр стратегических инфраструктурных проектов',
+  description: 'Сайт ЦСИП: цели, задачи, программы и проекты.',
+}
+
+export default function RootLayout({ children }: { children: React.ReactNode }) {
+  return (
+    <html lang=\"ru\">
+      <body>{children}</body>
+    </html>
+  )
+}
+""")
+
+# app/page.tsx (landing with tabs and content)
+open(os.path.join(app_dir, "page.tsx"), "w", encoding="utf-8").write(
+"""'use client'
+
+import React, { useMemo, useState } from 'react'
+import { Button, Card, CardContent, CardDescription, CardHeader, CardTitle, Tabs, TabsList, TabsTrigger, Badge } from '../components/ui'
+
+type Nav = { id: string; label: string }
+const NAV: Nav[] = [
+  { id: 'overview', label: 'Главная' },
+  { id: 'mission', label: 'Цели и задачи' },
+  { id: 'charter', label: 'Устав — блоки' },
+  { id: 'governance', label: 'Управление' },
+  { id: 'programs', label: 'Программы' },
+  { id: 'projects', label: 'Проекты' },
+  { id: 'partners', label: 'Партнеры' },
+  { id: 'docs', label: 'Документы' },
+  { id: 'contacts', label: 'Контакты' },
+]
+
+const HERO = {
+  title: 'Центр стратегических инфраструктурных проектов (ЦСИП)',
+  subtitle: 'Единое окно для разработки, структурирования и запуска инфраструктурных, финансовых и социально‑экономических инициатив.',
+  ctaPrimary: 'Запросить презентацию',
+  ctaSecondary: 'Скачать краткий питч',
+}
+
+const GOALS = [
+  {
+    id: 'system',
+    title: 'Системные цели',
+    items: [
+      'Актуализация нормативной базы под инфраструктурные проекты',
+      'Создание проектного контура: PMO, стандарты, KPI',
+      'Механизмы ГЧП и инвестиционные инструменты',
+      'Институциональная емкость: кадры, методики, платформы',
+    ],
+  },
+  {
+    id: 'economy',
+    title: 'Экономические цели',
+    items: [
+      'Диверсификация экономики: АПК, туризм, транспорт',
+      'Рост частных инвестиций и экспортной выручки',
+      'Импортозамещение и локализация производства',
+      'Рабочие места и рост налоговой базы',
+    ],
+  },
+  {
+    id: 'social',
+    title: 'Социальные цели',
+    items: [
+      'Качество жизни: вода, энергия, транспорт',
+      'Развитие человеческого капитала',
+      'Экология и устойчивость (ESG)',
+      'Цифровая доступность сервисов',
+    ],
+  },
+]
+
+const CHARTER_BLOCKS = [
+  {
+    id: 'finance',
+    tag: 'Финансовый сектор',
+    bullets: [
+      'Платежная инфраструктура и банковские API',
+      'Гарантийные инструменты, фонд проектов',
+      'Финансовая грамотность и кибербезопасность',
+      'Надзор и стандарты риск‑менеджмента',
+    ],
+  },
+  {
+    id: 'agro',
+    tag: 'Сельское хозяйство',
+    bullets: [
+      'Кооперация, логистика, склады',
+      'Теплицы и гидропоника, переработка',
+      'Агро‑ИТ: трекинг, прогноз, страхование',
+      'Сертификация и экспортные стандарты',
+    ],
+  },
+  {
+    id: 'tourism',
+    tag: 'Туризм и рекреация',
+    bullets: [
+      'Кластеры: берег, горы, наследие',
+      'Стандарты гостеприимства, кадры, акселерация МСП',
+      'Чистые пляжи, вода и канализация',
+      'Маркетплейс маршрутов и событий',
+    ],
+  },
+  {
+    id: 'infra',
+    tag: 'Транспорт и инфраструктура',
+    bullets: [
+      'Дороги, порт, автостанции',
+      'Сети: энергия, вода, канализация, умные счётчики',
+      'ГЧП и стандарты закупок',
+      'Цифровые двойники инфраструктуры',
+    ],
+  },
+  {
+    id: 'governance',
+    tag: 'Корпуправление',
+    bullets: [
+      'Наблюдательный совет, Правление, Ревизор',
+      'Комплаенс, антикоррупция',
+      'RACI, KPI, отчётность',
+      'Экспертные советы, общественный контроль',
+    ],
+  },
+]
+
+const PROGRAMS = [
+  { title: 'Проектный офис (PMO) ЦСИП', desc: 'Методологии, паспорта проектов, календарь, контроль изменений.' },
+  { title: 'Гарантийный/Проектный фонд', desc: 'Софинансирование, плечо для банков/инвесторов, андеррайтинг.' },
+  { title: 'Акселератор МСП', desc: 'Отбор, наставничество, пилоты с инфраструктурными заказчиками.' },
+  { title: 'Digital Youth / Лидерство', desc: 'Обучение, стажировки, цифровые паспорта компетенций.' },
+]
+
+const PROJECTS = [
+  { title: 'Чистая вода и канализация', kpi: '20+ объектов, снижение СС на 15%' },
+  { title: 'LORA‑счетчики и умные сети', kpi: '30k+ устройств, 5 городов' },
+  { title: 'Кооперативы АПК', kpi: '10 кластеров, 2 переработки' },
+  { title: 'Маркетплейс турмаршрутов', kpi: '100+ партнёров, 50k MAU' },
+]
+
+const PARTNERS = ['Минэкономики', 'Минфин', 'Минсельхоз', 'Минтранс', 'Минтуризма', 'Нацбанк/банки', 'Муниципалитеты', 'Бизнес‑ассоциации', 'Вузы/НКО']
+
+const DOCS = [
+  { name: 'Устав ЦСИП (PDF)', href: '#' },
+  { name: 'Положение о Наблюдательном совете (PDF)', href: '#' },
+  { name: 'Процедуры ГЧП/техзадания (DOCX)', href: '#' },
+  { name: 'Пакет инвест‑материалов (PPTX)', href: '#' },
+]
+
+function Hero() {
+  return (
+    <div className=\"relative overflow-hidden rounded-2xl bg-gradient-to-br from-slate-900 via-slate-800 to-slate-900 p-8 md:p-12 text-white shadow-xl\">
+      <div className=\"flex flex-col md:flex-row md:items-center md:justify-between gap-6\">
+        <div>
+          <h1 className=\"text-3xl md:text-5xl font-semibold leading-tight mb-4\">{HERO.title}</h1>
+          <p className=\"text-slate-300 text-lg md:text-xl max-w-2xl\">{HERO.subtitle}</p>
+        </div>
+        <div className=\"flex items-center gap-3\">
+          <Button className=\"rounded-2xl\">{HERO.ctaPrimary}</Button>
+          <button className=\"px-4 py-2 rounded-2xl border border-white/30 text-white/90\">{HERO.ctaSecondary}</button>
+        </div>
+      </div>
+      <div className=\"mt-8 grid grid-cols-2 md:grid-cols-4 gap-4\">
+        {GOALS.map((g) => (
+          <Card key={g.id} className=\"bg-white/5 border-white/10 text-white\">
+            <CardHeader>
+              <CardTitle> {g.title}</CardTitle>
+              <CardDescription>Ключевые ориентиры</CardDescription>
+            </CardHeader>
+            <CardContent>
+              <ul className=\"text-slate-200 text-sm space-y-2 list-disc pl-4\">
+                {g.items.slice(0,2).map((it, i) => <li key={i}>{it}</li>)}
+              </ul>
+            </CardContent>
+          </Card>
+        ))}
+      </div>
+    </div>
+  )
+}
+
+function Mission() {
+  return (
+    <div className=\"space-y-8\">
+      <div className=\"max-w-3xl\">
+        <div className=\"mb-2 text-sm uppercase tracking-widest text-slate-500\">Стратегия</div>
+        <h2 className=\"text-3xl md:text-4xl font-semibold leading-tight mb-3\">Цели и задачи ЦСИП</h2>
+        <p className=\"text-slate-600 text-base md:text-lg leading-relaxed\">Агрегированы по направлениям: системные, экономические и социальные. Каждый блок разворачивается в под‑программы и KPI.</p>
+      </div>
+      <div className=\"grid md:grid-cols-3 gap-6\">
+        {GOALS.map((g) => (
+          <Card key={g.id} className=\"rounded-2xl\">
+            <CardHeader>
+              <CardTitle>{g.title}</CardTitle>
+              <CardDescription>Фокус‑пункты</CardDescription>
+            </CardHeader>
+            <CardContent>
+              <ul className=\"space-y-2 list-disc pl-4 text-sm leading-relaxed\">
+                {g.items.map((it, i) => <li key={i}>{it}</li>)}
+              </ul>
+            </CardContent>
+          </Card>
+        ))}
+      </div>
+    </div>
+  )
+}
+
+function CharterBlocks() {
+  return (
+    <div className=\"space-y-8\">
+      <div className=\"max-w-3xl\">
+        <div className=\"mb-2 text-sm uppercase tracking-widest text-slate-500\">Устав</div>
+        <h2 className=\"text-3xl md:text-4xl font-semibold leading-tight mb-3\">Структурированные блоки устава</h2>
+        <p className=\"text-slate-600\">Ключевые разделы, на основе которых формируются страницы сайта. Каждый блок — это набор задач, мер и ответственных.</p>
+      </div>
+      <div className=\"grid md:grid-cols-2 lg:grid-cols-3 gap-6\">
+        {CHARTER_BLOCKS.map((b) => (
+          <Card key={b.id} className=\"rounded-2xl\">
+            <CardHeader>
+              <CardTitle>{b.tag}</CardTitle>
+              <CardDescription>Ключевые задачи</CardDescription>
+            </CardHeader>
+            <CardContent>
+              <ul className=\"space-y-2 list-disc pl-4 text-sm leading-relaxed\">
+                {b.bullets.map((t, i) => <li key={i}>{t}</li>)}
+              </ul>
+              <div className=\"mt-4\">
+                <button className=\"px-3 py-2 rounded-xl border text-sm\">Подробнее</button>
+              </div>
+            </CardContent>
+          </Card>
+        ))}
+      </div>
+    </div>
+  )
+}
+
+function Governance() {
+  const roles = [
+    { role: 'Наблюдательный совет', points: ['Стратегия, назначение Правления', 'Контроль KPI и бюджета', 'Утверждение политик'] },
+    { role: 'Правление', points: ['Операционное управление', 'Инвесткомитет', 'PMO и платформа проектов'] },
+    { role: 'Ревизор/Аудит', points: ['Внутренний контроль', 'Комплаенс и антикоррупция', 'Отчётность и прозрачность'] },
+  ]
+  return (
+    <div className=\"space-y-8\">
+      <div className=\"max-w-3xl\">
+        <div className=\"mb-2 text-sm uppercase tracking-widest text-slate-500\">Корпоративная архитектура</div>
+        <h2 className=\"text-3xl md:text-4xl font-semibold leading-tight mb-3\">Органы управления и роли</h2>
+        <p className=\"text-slate-600\">Прозрачная модель принятия решений и ответственности (RACI/KPI).</p>
+      </div>\n      <div className=\"grid md:grid-cols-3 gap-6\">
+        {roles.map((r, idx) => (
+          <Card key={idx} className=\"rounded-2xl\">
+            <CardHeader>
+              <CardTitle>{r.role}</CardTitle>
+              <CardDescription>Зона ответственности</CardDescription>
+            </CardHeader>
+            <CardContent>
+              <ul className=\"space-y-2 list-disc pl-4 text-sm leading-relaxed\">
+                {r.points.map((p, i) => <li key={i}>{p}</li>)}
+              </ul>
+            </CardContent>
+          </Card>
+        ))}
+      </div>
+    </div>
+  )
+}
+
+function Programs() {
+  return (
+    <div className=\"space-y-8\">
+      <div className=\"max-w-3xl\">
+        <div className=\"mb-2 text-sm uppercase tracking-widest text-slate-500\">Портфель</div>
+        <h2 className=\"text-3xl md:text-4xl font-semibold leading-tight mb-3\">Программы ЦСИП</h2>
+        <p className=\"text-slate-600\">Кросс‑секторальные инструменты, обеспечивающие масштабируемость проектов.</p>
+      </div>
+      <div className=\"grid md:grid-cols-2 lg:grid-cols-3 gap-6\">
+        {PROGRAMS.map((p, i) => (
+          <Card key={i} className=\"rounded-2xl\">
+            <CardHeader>
+              <CardTitle>{p.title}</CardTitle>
+              <CardDescription>Кратко</CardDescription>
+            </CardHeader>
+            <CardContent>
+              <p className=\"text-sm leading-relaxed\">{p.desc}</p>
+            </CardContent>
+          </Card>
+        ))}
+      </div>
+    </div>
+  )
+}
+
+function Projects() {\n  return (\n    <div className=\"space-y-8\">\n      <div className=\"max-w-3xl\">\n        <div className=\"mb-2 text-sm uppercase tracking-widest text-slate-500\">Пилоты и масштабирование</div>\n        <h2 className=\"text-3xl md:text-4xl font-semibold leading-tight mb-3\">Проекты</h2>\n        <p className=\"text-slate-600\">Витрина инициатив, их статус и ключевые метрики.</p>\n      </div>\n      <div className=\"grid md:grid-cols-2 lg:grid-cols-3 gap-6\">\n        {PROJECTS.map((p, i) => (\n          <Card key={i} className=\"rounded-2xl\">\n            <CardHeader>\n              <CardTitle className=\"flex items-center gap-2\"><Badge>#{i+1}</Badge><span>{p.title}</span></CardTitle>\n              <CardDescription>KPI</CardDescription>\n            </CardHeader>\n            <CardContent>\n              <p className=\"text-sm leading-relaxed\">{p.kpi}</p>\n            </CardContent>\n          </Card>\n        ))}\n      </div>\n    </div>\n  )\n}\n\nfunction Partners() {\n  return (\n    <div className=\"space-y-8\">\n      <div className=\"max-w-3xl\">\n        <div className=\"mb-2 text-sm uppercase tracking-widest text-slate-500\">Экосистема</div>\n        <h2 className=\"text-3xl md:text-4xl font-semibold leading-tight mb-3\">Партнеры и стейкхолдеры</h2>\n        <p className=\"text-slate-600\">Госсектор, бизнес, финансы, образование, НКО.</p>\n      </div>\n      <div className=\"flex flex-wrap gap-2\">\n        {PARTNERS.map((p,i) => <Badge key={i} className=\"py-2 px-3 text-sm\">{p}</Badge>)}\n      </div>\n    </div>\n  )\n}\n\nfunction Docs() {\n  return (\n    <div className=\"space-y-8\">\n      <div className=\"max-w-3xl\">\n        <div className=\"mb-2 text-sm uppercase tracking-widest text-slate-500\">Материалы</div>\n        <h2 className=\"text-3xl md:text-4xl font-semibold leading-tight mb-3\">Документы и шаблоны</h2>\n        <p className=\"text-slate-600\">Публичные версии. Для инвесторов — расширенные пакеты по запросу.</p>\n      </div>\n      <div className=\"grid md:grid-cols-2 lg:grid-cols-3 gap-4\">\n        {DOCS.map((d, i) => (\n          <a key={i} href={d.href} className=\"group\">\n            <Card className=\"rounded-2xl hover:shadow-lg transition\">\n              <CardHeader>\n                <CardTitle className=\"text-base\">{d.name}</CardTitle>\n                <CardDescription>Скачать</CardDescription>\n              </CardHeader>\n              <CardContent>\n                <p className=\"text-sm text-slate-500 group-hover:text-slate-800\">PDF/DOCX/PPTX</p>\n              </CardContent>\n            </Card>\n          </a>\n        ))}\n      </div>\n    </div>\n  )\n}\n\nfunction Contacts() {\n  return (\n    <div className=\"space-y-8\">\n      <div className=\"max-w-3xl\">\n        <div className=\"mb-2 text-sm uppercase tracking-widest text-slate-500\">Связаться</div>\n        <h2 className=\"text-3xl md:text-4xl font-semibold leading-tight mb-3\">Контакты</h2>\n        <p className=\"text-slate-600\">Оставьте заявку — отправим презентацию, список проектов и NDA при необходимости.</p>\n      </div>\n      <div className=\"grid md:grid-cols-2 gap-6\">\n        <Card className=\"rounded-2xl\">\n          <CardHeader>\n            <CardTitle>Форма заявки</CardTitle>\n            <CardDescription>Коротко расскажите о запросе</CardDescription>\n          </CardHeader>\n          <CardContent className=\"space-y-3\">\n            <input placeholder=\"Ваше имя\" className=\"w-full px-3 py-2 border rounded-xl\" />\n            <input placeholder=\"Email\" type=\"email\" className=\"w-full px-3 py-2 border rounded-xl\" />\n            <textarea placeholder=\"Кратко опишите задачу/проект\" rows={5} className=\"w-full px-3 py-2 border rounded-xl\"></textarea>\n            <Button className=\"rounded-xl\">Отправить</Button>\n          </CardContent>\n        </Card>\n        <Card className=\"rounded-2xl\">\n          <CardHeader>\n            <CardTitle>Реквизиты/связь</CardTitle>\n            <CardDescription>Быстрые контакты</CardDescription>\n          </CardHeader>\n          <CardContent className=\"space-y-2 text-sm\">\n            <p>info@csip.example</p>\n            <p>+7 (000) 000‑00‑00</p>\n            <p>www.csip.example</p>\n            <p className=\"text-slate-500\">Соцсети и адрес офиса — по запросу.</p>\n          </CardContent>\n        </Card>\n      </div>\n    </div>\n  )\n}\n\nexport default function Page() {\n  const [tab, setTab] = useState('overview')\n  const active = useMemo(() => NAV.find(n => n.id === tab), [tab])\n\n  return (\n    <div className=\"min-h-screen w-full\">\n      <header className=\"sticky top-0 z-40 backdrop-blur bg-white/70 border-b\">\n        <div className=\"mx-auto max-w-7xl px-4 py-3 flex items-center justify-between\">\n          <div className=\"flex items-center gap-2\">\n            <div className=\"h-8 w-8 rounded-xl bg-slate-900\" />\n            <span className=\"font-semibold\">ЦСИП</span>\n          </div>\n          <Tabs className=\"hidden md:block\">\n            <TabsList className=\"rounded-2xl\">\n              {NAV.map((n) => (\n                <TabsTrigger key={n.id} value={n.id} current={tab} onClick={setTab} className=\"gap-2\">\n                  {n.label}\n                </TabsTrigger>\n              ))}\n            </TabsList>\n          </Tabs>\n          <Button className=\"rounded-xl hidden md:inline-flex\">Связаться</Button>\n        </div>\n      </header>\n\n      <main className=\"mx-auto max-w-7xl px-4 py-8 md:py-12 space-y-10\">\n        {tab === 'overview' && (<>\n          <Hero />\n          <Mission />\n          <CharterBlocks />\n        </>)}\n        {tab === 'mission' && <Mission />}\n        {tab === 'charter' && <CharterBlocks />}\n        {tab === 'governance' && <Governance />}\n        {tab === 'programs' && <Programs />}\n        {tab === 'projects' && <Projects />}\n        {tab === 'partners' && <Partners />}\n        {tab === 'docs' && <Docs />}\n        {tab === 'contacts' && <Contacts />}\n      </main>\n\n      <footer className=\"border-t py-10\">\n        <div className=\"mx-auto max-w-7xl px-4 flex flex-col md:flex-row items-start md:items-center justify-between gap-6\">\n          <div>\n            <div className=\"flex items-center gap-2 mb-2\">\n              <div className=\"h-7 w-7 rounded-lg bg-slate-900\" />\n              <span className=\"font-semibold\">ЦСИП</span>\n            </div>\n            <p className=\"text-sm text-slate-600 max-w-md\">Центр стратегических инфраструктурных проектов. Разрабатываем, структурируем и запускаем инициативы развития.</p>\n          </div>\n          <div className=\"grid grid-cols-2 md:grid-cols-4 gap-6 text-sm\">\n            <div>\n              <div className=\"font-semibold mb-2\">Навигация</div>\n              <ul className=\"space-y-1\">\n                {NAV.slice(0,4).map((n) => <li key={n.id} className=\"text-slate-600 hover:text-slate-900 cursor-pointer\" onClick={() => setTab(n.id)}>{n.label}</li>)}\n              </ul>\n            </div>\n            <div>\n              <div className=\"font-semibold mb-2\">Документы</div>\n              <ul className=\"space-y-1\">\n                {DOCS.slice(0,3).map((d,i) => <li key={i} className=\"text-slate-600\">{d.name}</li>)}\n              </ul>\n            </div>\n            <div>\n              <div className=\"font-semibold mb-2\">Партнеры</div>\n              <ul className=\"space-y-1\">\n                {PARTNERS.slice(0,4).map((p,i) => <li key={i} className=\"text-slate-600\">{p}</li>)}\n              </ul>\n            </div>\n            <div>\n              <div className=\"font-semibold mb-2\">Связь</div>\n              <ul className=\"space-y-1 text-slate-600\">\n                <li>info@csip.example</li>\n                <li>+7 (000) 000‑00‑00</li>\n              </ul>\n            </div>\n          </div>\n        </div>\n      </footer>\n    </div>\n  )\n}\n""")
